@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app image
+        run: docker build -t demo-app:test ./app
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: kind
+
+      - name: Load image into kind
+        run: kind load docker-image demo-app:test --name kind
+
+      - name: Run canary promote/rollback integration test (real kind cluster)
+        run: |
+          chmod +x scripts/promote_canary.sh tests/integration-test.sh
+          ./tests/integration-test.sh

@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-canary
+  labels:
+    app: demo
+    track: canary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: demo
+        track: canary
+    spec:
+      containers:
+        - name: demo
+          image: demo-app:test
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: TRACK
+              value: canary
+            - name: VERSION
+              value: "__VERSION__"
+            - name: BROKEN
+              value: "__BROKEN__"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            failureThreshold: 2
